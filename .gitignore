@@ -1,0 +1,17 @@
+# Bản engine nhúng base64 (18 MB) chỉ để mở file trực tiếp; tạo lại bằng: node tools/build-bundle.js lite
+engine/*/bundle.js
+
+# Công cụ / thư viện cục bộ
+node_modules/
+package-lock.json
+.claude/
+.vscode/
+.idea/
+
+# Tạm, log, hệ điều hành
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+desktop.ini
+_site/
