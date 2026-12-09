@@ -209,9 +209,64 @@
     return v;
   }
 
+  /* Mã hoá vector mẫu thành chuỗi base64 (int8) để đóng gói sẵn, không phụ thuộc font của máy người dùng. */
+  function encVec(v) {
+    let m = 0;
+    for (let i = 0; i < v.length; i++) m = Math.max(m, Math.abs(v[i]));
+    const q = new Int8Array(v.length);
+    for (let i = 0; i < v.length; i++) q[i] = Math.round(v[i] / (m || 1) * 127);
+    let bin = '';
+    const u = new Uint8Array(q.buffer);
+    for (let i = 0; i < u.length; i++) bin += String.fromCharCode(u[i]);
+    return btoa(bin);
+  }
+  function decVec(b64) {
+    const bin = atob(b64);
+    const q = new Int8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) q[i] = (bin.charCodeAt(i) << 24) >> 24;
+    const v = new Float32Array(q.length);
+    let mean = 0;
+    for (let i = 0; i < q.length; i++) { v[i] = q[i]; mean += q[i]; }
+    mean /= q.length;
+    let n = 0;
+    for (let i = 0; i < v.length; i++) { v[i] -= mean; n += v[i] * v[i]; }
+    n = Math.sqrt(n) || 1;
+    for (let i = 0; i < v.length; i++) v[i] /= n;
+    return v;
+  }
+  /** Xuất toàn bộ mẫu (để tạo js/glyph-templates.js). extra: [{type:'k', vec}] mẫu lấy từ ảnh thật. */
+  function exportTemplates(extra) {
+    const list = buildTemplatesFromFonts();
+    const out = [];
+    list.forEach((arr, ti) => arr.forEach((t) => out.push([TYPES[ti], +t.aspect.toFixed(3), encVec(t), t.sk ? encVec(t.sk) : '', t.label || ''])));
+    for (const e of extra || []) out.push([e.type, +e.vec.aspect.toFixed(3), encVec(e.vec), e.vec.sk ? encVec(e.vec.sk) : '', e.label || '']);
+    return { G, n: out.length, t: out };
+  }
+
   let TEMPLATES = null;
+  /** Ưu tiên bộ mẫu đóng gói sẵn (js/glyph-templates.js) để mọi thiết bị cho cùng kết quả. */
   function buildTemplates() {
     if (TEMPLATES) return TEMPLATES;
+    const pack = global.XQ_GLYPHS;
+    if (pack && pack.G === G && Array.isArray(pack.t) && pack.t.length) {
+      const list = TYPES.map(() => []);
+      for (const [type, aspect, v, sk, label] of pack.t) {
+        const ti = TYPES.indexOf(type);
+        if (ti < 0) continue;
+        const vec = decVec(v);
+        vec.aspect = aspect;
+        if (sk) vec.sk = decVec(sk);
+        vec.label = label;
+        list[ti].push(vec);
+      }
+      TEMPLATES = list;
+      return list;
+    }
+    TEMPLATES = buildTemplatesFromFonts();
+    return TEMPLATES;
+  }
+
+  function buildTemplatesFromFonts() {
     const cv = document.createElement('canvas');
     cv.width = cv.height = 96;
     const ctx = cv.getContext('2d', { willReadFrequently: true });
@@ -237,9 +292,8 @@
     };
     TYPES.forEach((t, ti) => {
       for (const ch of GLYPHS[t]) for (const f of FONTS) for (const wgt of ['400', '700']) { const v = render(ch, `"${f}", serif`, wgt, false); if (v) v.label = ch + '|' + f + '|' + wgt; add(ti, v); }
-      for (const wd of WORDS[t]) for (const f of ['"Segoe UI", Arial, sans-serif', 'Georgia, serif']) for (const wgt of ['400', '700']) add(ti, render(wd, f, wgt, true));
+      for (const wd of WORDS[t]) for (const f of ['"Segoe UI", Arial, sans-serif', 'Georgia, serif']) for (const wgt of ['400', '700']) { const v = render(wd, f, wgt, true); if (v) v.label = wd + '|' + f + '|' + wgt; add(ti, v); }
     });
-    TEMPLATES = list;
     return list;
   }
 
@@ -499,7 +553,7 @@
       vec.sk = skeletonVector(gl.mask, PS, PS, 0.45);
       const scores = matchGlyph(vec);
       const red = chroma(gl.ink) > 38 || chroma(gl.fill) > 95;
-      cells.push({ c: i % 9, r: Math.floor(i / 9), side: red ? 'w' : 'b', scores, presence: fr[i], circle: cir[i], ink: gl.ink, fill: gl.fill, gcx: vec.cx, gcy: vec.cy });
+      cells.push({ c: i % 9, r: Math.floor(i / 9), side: red ? 'w' : 'b', scores, presence: fr[i], circle: cir[i], ink: gl.ink, fill: gl.fill, gcx: vec.cx, gcy: vec.cy, vec });
     }
     return { cells, present, R, bg: bgi.bg, fr: cir.map((n, i) => present[i] ? Math.max(0.9, fr[i]) : Math.min(0.3, fr[i])), circle: cir };
   }
@@ -791,6 +845,6 @@
     return det;
   }
 
-  global.XQVision = { prepare, autoDetect, locateBoard, analyze, readCells, solveHomography, applyH, buildTemplates,
+  global.XQVision = { prepare, autoDetect, locateBoard, analyze, readCells, solveHomography, applyH, buildTemplates, exportTemplates,
     _dbg: { samplePatch, estimateBackground, presence, pieceRadius, extractGlyph, glyphVector, matchGlyph, PS, houghCenters, latticeInliers, fitAxis } };
 })(window);

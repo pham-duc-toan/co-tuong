@@ -28,7 +28,7 @@ Thế trận và cài đặt lưu trong trình duyệt (localStorage). Mỗi tr�
 
 ## Độ chính xác của việc đọc ảnh
 
-Bộ nhận diện tự viết (không dùng AI đám mây), so khớp chữ trên quân với mẫu chữ vẽ từ font hệ thống. Kiểm tra với ảnh chụp từ chính game ở 7 kiểu giao diện (chữ Hán/Việt, đổi font, quân phẳng, quân tô màu, bàn tối, nén JPEG): đúng ~98% số quân khi lưới chuẩn, và tự dò đúng bàn cờ + đọc đúng 100% ở khoảng 70–80% số ảnh. Với 2 ảnh bàn cờ thật tải từ Wikipedia/Commons (phong cách khác hẳn), đọc đúng cả 32/32 quân. Lỗi hay gặp nhất là nhầm Pháo với Xe/Tốt khi app dùng phông chữ rất khác (đậm, thư pháp). Ảnh chụp bàn cờ gỗ thật bằng điện thoại (nghiêng, bóng đổ) chưa được kiểm tra và nhiều khả năng cần chỉnh tay.
+Bộ nhận diện tự viết (không dùng AI đám mây), so khớp chữ trên quân với bộ mẫu chữ đóng gói sẵn (`js/glyph-templates.js`: mẫu vẽ từ nhiều font Hán + mẫu lấy từ ảnh chụp app Cờ Ziga), nên mọi thiết bị cho cùng kết quả, kể cả điện thoại không có font Hán đẹp. Với các thế cờ kiểu Cờ Ziga (đổi chỗ quân, thu nhỏ ảnh tới 472px, nén JPEG): đúng 336/336 quân. Kiểm tra với ảnh chụp từ chính game ở 7 kiểu giao diện (chữ Hán/Việt, đổi font, quân phẳng, quân tô màu, bàn tối, nén JPEG): đúng ~98% số quân khi lưới chuẩn, và tự dò đúng bàn cờ + đọc đúng 100% ở khoảng 70–80% số ảnh. Với 2 ảnh bàn cờ thật tải từ Wikipedia/Commons (phong cách khác hẳn), đọc đúng cả 32/32 quân. Lỗi hay gặp nhất là nhầm Pháo với Xe/Tốt khi app dùng phông chữ rất khác (đậm, thư pháp). Ảnh chụp bàn cờ gỗ thật bằng điện thoại (nghiêng, bóng đổ) chưa được kiểm tra và nhiều khả năng cần chỉnh tay.
 
 ## Cấu trúc
 
@@ -43,6 +43,8 @@ engine/full/       Pikafish WASM + mạng NNUE lớn (~52 MB)
 engine/lite/       Pikafish WASM + mạng nhỏ (~13 MB), bundle.js = bản nhúng cho file://
 server.js          server tĩnh không cần cài thư viện
 tools/build-bundle.js  tạo lại engine/lite/bundle.js
+tools/gen-templates.js tạo lại js/glyph-templates.js, có thể thêm mẫu từ ảnh chụp app khác (xem hướng dẫn trong file)
+tools/deploy.sh        đưa bản web lên GitHub Pages
 ```
 
 ## Bản quyền engine
